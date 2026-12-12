@@ -9,6 +9,9 @@ const categorySelect = document.getElementById("designCategory");
 const levelsInput = document.getElementById("previewLevels");
 const widthInput = document.getElementById("previewWidth");
 const depthInput = document.getElementById("previewDepth");
+const roofStyleInput = document.getElementById("roofStyle");
+const facadeColorInput = document.getElementById("facadeColor");
+const windowStyleInput = document.getElementById("windowStyle");
 
 if (canvas && buildButton) {
   const scene = new THREE.Scene();
@@ -64,28 +67,73 @@ if (canvas && buildButton) {
 
   function clearModel() {
     while (modelGroup.children.length) {
-      const item = modelGroup.children.pop();
-      item.geometry?.dispose();
-      if (Array.isArray(item.material)) item.material.forEach(m => m.dispose());
-      else item.material?.dispose();
+      const item = modelGroup.children[0];
+      modelGroup.remove(item);
+      item.traverse?.(child => {
+        child.geometry?.dispose();
+        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+        else child.material?.dispose();
+      });
     }
   }
 
   function buildBuilding(w, d, levels) {
     const floorHeight = 2.2;
-    box(modelGroup, w, 0.35, d, 0, 0, 0, 0x8998a8);
-    for (let i = 0; i < levels; i++) {
-      const y = 0.35 + i * floorHeight;
-      box(modelGroup, w, floorHeight - 0.12, d, 0, y, 0, i % 2 ? 0xb9c8d6 : 0xd5e0e9);
-      // Blue glass-like facade panels are visual placeholders, not construction details.
-      for (let x = -w / 2 + 0.8; x < w / 2 - 0.4; x += 1.5) {
-        box(modelGroup, 0.75, 1.05, 0.07, x, y + 0.45, d / 2 + 0.04, 0x4c9bb4);
-        box(modelGroup, 0.75, 1.05, 0.07, x, y + 0.45, -d / 2 - 0.04, 0x4c9bb4);
+    const facadeHex = new THREE.Color(facadeColorInput?.value || "#d5e0e9").getHex();
+    const roofStyle = roofStyleInput?.value || "flat";
+    const classicWindows = windowStyleInput?.value === "classic";
+    const glassColor = classicWindows ? 0x78a9c0 : 0x3d91ad;
+    const frameColor = 0xe8eef3;
+    const wallBase = 0.35;
+
+    box(modelGroup, w + 0.5, 0.35, d + 0.5, 0, 0, 0, 0x8998a8);
+    for (let floor = 0; floor < levels; floor++) {
+      const y = wallBase + floor * floorHeight;
+      box(modelGroup, w, floorHeight - 0.08, d, 0, y, 0, facadeHex);
+      const count = Math.max(2, Math.floor(w / 2));
+      const spacing = w / (count + 1);
+      for (let i = 1; i <= count; i++) {
+        const x = -w / 2 + spacing * i;
+        const winY = y + 0.72;
+        box(modelGroup, 0.92, 0.92, 0.08, x, winY, d / 2 + 0.045, glassColor);
+        box(modelGroup, 0.92, 0.92, 0.08, x, winY, -d / 2 - 0.045, glassColor);
+        if (classicWindows) {
+          box(modelGroup, 0.08, 1.02, 0.1, x, winY - 0.05, d / 2 + 0.1, frameColor);
+          box(modelGroup, 0.08, 1.02, 0.1, x, winY - 0.05, -d / 2 - 0.1, frameColor);
+          box(modelGroup, 1.02, 0.07, 0.1, x, winY + 0.4, d / 2 + 0.1, frameColor);
+          box(modelGroup, 1.02, 0.07, 0.1, x, winY + 0.4, -d / 2 - 0.1, frameColor);
+        }
+      }
+      for (const side of [-1, 1]) {
+        box(modelGroup, 0.08, 0.95, 1.05, side * (w / 2 + 0.045), y + 0.7, 0, glassColor);
+      }
+      if (floor > 0 && w >= 6) {
+        box(modelGroup, Math.min(3.2, w * 0.55), 0.12, 0.85, 0, y + 0.08, d / 2 + 0.42, 0x9aaaba);
+        box(modelGroup, Math.min(3.2, w * 0.55), 0.08, 0.08, 0, y + 1.0, d / 2 + 0.82, 0xe6edf2);
       }
     }
-    box(modelGroup, w + 0.5, 0.22, d + 0.5, 0, 0.35 + levels * floorHeight, 0, 0x718399);
-    // Simple entrance canopy.
-    box(modelGroup, Math.min(3, w * 0.45), 0.18, 1.1, 0, 2.1, d / 2 + 0.5, 0x56d6bd);
+
+    box(modelGroup, 1.05, 1.9, 0.12, 0, wallBase, d / 2 + 0.08, 0x72513c);
+    box(modelGroup, 0.08, 0.08, 0.04, 0.34, wallBase + 0.9, d / 2 + 0.16, 0xe6c66d);
+    box(modelGroup, Math.min(3.2, w * 0.5), 0.16, 1.0, 0, 2.3, d / 2 + 0.48, 0x56d6bd);
+
+    const roofY = wallBase + levels * floorHeight;
+    if (roofStyle === "gable") {
+      const slopeLength = Math.sqrt((d / 2) ** 2 + 0.9 ** 2);
+      const angle = Math.atan2(0.9, d / 2);
+      const leftRoof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.18, slopeLength), material(0x526579));
+      leftRoof.position.set(0, roofY + 0.45, -d / 4);
+      leftRoof.rotation.x = -angle;
+      leftRoof.castShadow = true;
+      modelGroup.add(leftRoof);
+      const rightRoof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.18, slopeLength), material(0x526579));
+      rightRoof.position.set(0, roofY + 0.45, d / 4);
+      rightRoof.rotation.x = angle;
+      rightRoof.castShadow = true;
+      modelGroup.add(rightRoof);
+    } else {
+      box(modelGroup, w + 0.6, 0.24, d + 0.6, 0, roofY, 0, 0x718399);
+    }
   }
 
   function buildBridge(w, d) {
@@ -201,6 +249,9 @@ if (canvas && buildButton) {
         levels: Number(levelsInput.value),
         width: Number(widthInput.value),
         depth: Number(depthInput.value),
+        roofStyle: roofStyleInput?.value || "flat",
+        facadeColor: facadeColorInput?.value || "#d5e0e9",
+        windowStyle: windowStyleInput?.value || "modern",
         note: "Illustrative massing preview only. Not a CAD/BIM model, engineering drawing, or construction specification."
       },
       professionalReviewRequired: true
@@ -217,6 +268,7 @@ if (canvas && buildButton) {
     controls.update();
   });
   categorySelect.addEventListener("change", buildPreview);
+  [roofStyleInput, facadeColorInput, windowStyleInput].forEach(input => input?.addEventListener("change", buildPreview));
   window.addEventListener("resize", resize);
   resize();
   buildPreview();
