@@ -11,10 +11,10 @@ $("refresh").addEventListener("click",loadProjects);
 $("logout").addEventListener("click",()=>{token=null;$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden");$("form").reset();$("projectForm").reset();$("projectList").innerHTML="";setMode("login");});
 
 $("designForm").addEventListener("submit",async e=>{
- e.preventDefault();$("designMessage").textContent="Preparing your concept…";$("designResult").classList.add("hidden");
+ e.preventDefault();$("designMessage").textContent="Asking the AI model…";$("designResult").classList.add("hidden");
  try{
   const result=await api("/api/design/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:$("designCategory").value,prompt:$("designPrompt").value.trim()})});
   $("designResult").innerHTML='<h4>'+escapeHtml(result.conceptTitle)+'</h4><p>'+escapeHtml(result.conceptSummary)+'</p><h5>Design ideas to explore</h5><p>'+escapeHtml(result.designIdeas)+'</p><h5>Next-step checklist</h5><p class="preline">'+escapeHtml(result.planningChecklist)+'</p><div class="notice">'+escapeHtml(result.safetyNote)+'</div>';
-  $("designResult").classList.remove("hidden");$("designMessage").textContent="Concept brief ready.";
+  $("designResult").classList.remove("hidden");$("designMessage").textContent="AI concept brief ready.";
  }catch(err){$("designMessage").textContent=err.message;}
 });
