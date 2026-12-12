@@ -9,6 +9,7 @@ Java 17 + Spring Boot starter for the KEL AI CONSTRUCTION DESIGN project.
 - Protected current-user endpoint.
 - Responsive browser workspace.
 - Create, list and delete construction project briefs.
+- Authenticated preliminary concept-brief generator for building, bridge, road, interior and other ideas.
 - Each signed-in user can access only their own saved projects.
 - H2 file database for local development.
 
@@ -27,6 +28,9 @@ Java 17 + Spring Boot starter for the KEL AI CONSTRUCTION DESIGN project.
 - `POST /api/auth/register` — JSON: `{"fullName":"Alex Example","email":"alex@example.com","password":"Use-A-Strong-Password"}`
 - `POST /api/auth/login` — JSON: `{"email":"alex@example.com","password":"Use-A-Strong-Password"}`
 - `GET /api/auth/me` — requires `Authorization: Bearer YOUR_TOKEN`
+
+### Design concepts (requires a valid bearer token)
+- `POST /api/design/generate` — accepts a category and prompt, then returns a structured early-stage concept brief. This is a template-based starter, not a live AI model.
 
 ### Projects (all require a valid bearer token)
 - `GET /api/projects` — list the signed-in user's projects.
