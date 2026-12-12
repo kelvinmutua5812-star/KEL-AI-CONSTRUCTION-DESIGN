@@ -9,3 +9,12 @@ function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":
 $("projectForm").addEventListener("submit",async e=>{e.preventDefault();$("projectMessage").textContent="Saving…";const payload={title:$("projectTitle").value.trim(),category:$("category").value,location:$("location").value.trim(),brief:$("brief").value.trim()};try{await api("/api/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});$("projectForm").reset();$("projectMessage").textContent="Project saved successfully.";await loadProjects();}catch(err){$("projectMessage").textContent=err.message;}});
 $("refresh").addEventListener("click",loadProjects);
 $("logout").addEventListener("click",()=>{token=null;$("dashboard").classList.add("hidden");$("auth").classList.remove("hidden");$("form").reset();$("projectForm").reset();$("projectList").innerHTML="";setMode("login");});
+
+$("designForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("designMessage").textContent="Preparing your concept…";$("designResult").classList.add("hidden");
+ try{
+  const result=await api("/api/design/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:$("designCategory").value,prompt:$("designPrompt").value.trim()})});
+  $("designResult").innerHTML='<h4>'+escapeHtml(result.conceptTitle)+'</h4><p>'+escapeHtml(result.conceptSummary)+'</p><h5>Design ideas to explore</h5><p>'+escapeHtml(result.designIdeas)+'</p><h5>Next-step checklist</h5><p class="preline">'+escapeHtml(result.planningChecklist)+'</p><div class="notice">'+escapeHtml(result.safetyNote)+'</div>';
+  $("designResult").classList.remove("hidden");$("designMessage").textContent="Concept brief ready.";
+ }catch(err){$("designMessage").textContent=err.message;}
+});
