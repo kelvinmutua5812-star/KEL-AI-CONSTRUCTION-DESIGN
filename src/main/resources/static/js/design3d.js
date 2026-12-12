@@ -16,7 +16,7 @@ if (canvas && buildButton) {
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
   camera.position.set(18, 15, 22);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -148,6 +148,67 @@ if (canvas && buildButton) {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function safeFilename(value) {
+    return String(value || "kel-ai-design").trim().toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kel-ai-design";
+  }
+
+  const pngButton = document.getElementById("download3dPng");
+  pngButton?.addEventListener("click", () => {
+    renderer.render(scene, camera);
+    canvas.toBlob(blob => {
+      if (!blob) {
+        status.textContent = "Could not create the image. Please try again.";
+        return;
+      }
+      const title = document.getElementById("projectTitle")?.value || categorySelect.value;
+      downloadBlob(blob, safeFilename(title) + "-3d-concept.png");
+      status.textContent = "3D preview image downloaded as PNG.";
+    }, "image/png");
+  });
+
+  const jsonButton = document.getElementById("exportProjectJson");
+  jsonButton?.addEventListener("click", () => {
+    const title = document.getElementById("projectTitle")?.value.trim() || "Untitled concept";
+    const resultText = document.getElementById("designResult")?.innerText || "";
+    const exportData = {
+      application: "KEL AI CONSTRUCTION DESIGN",
+      exportType: "Early-stage conceptual design brief",
+      exportedAt: new Date().toISOString(),
+      project: {
+        title,
+        projectCategory: document.getElementById("category")?.value || categorySelect.value,
+        location: document.getElementById("location")?.value.trim() || "",
+        projectBrief: document.getElementById("brief")?.value.trim() || "",
+        aiDesignCategory: categorySelect.value,
+        aiPrompt: document.getElementById("designPrompt")?.value.trim() || "",
+        aiConceptBrief: resultText
+      },
+      conceptual3DPreview: {
+        category: categorySelect.value,
+        levels: Number(levelsInput.value),
+        width: Number(widthInput.value),
+        depth: Number(depthInput.value),
+        note: "Illustrative massing preview only. Not a CAD/BIM model, engineering drawing, or construction specification."
+      },
+      professionalReviewRequired: true
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    downloadBlob(blob, safeFilename(title) + "-project-details.json");
+    status.textContent = "Project details exported as JSON.";
+  });
 
   buildButton.addEventListener("click", buildPreview);
   resetButton.addEventListener("click", () => {
